@@ -2,7 +2,7 @@
 
 PAPER = True                 # True = fake money. Set False only after paper testing.
 
-WATCHLIST = ["AAPL", "NVDA", "MSFT", "GOOGL", "AMZN", "AVGO", "META", "TSM", "SPY", "QQQ"]
+WATCHLIST = ["NVDA", "AVGO", "META", "MSFT", "GOOGL", "TSLA", "MU", "AAPL", "AMZN", "TSM"]
 
 SMA_DAYS = 20                # "normal" price = 20-day average
 DIP_PCT = 0.03               # buy when 3% below normal

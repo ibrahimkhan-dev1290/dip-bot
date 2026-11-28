@@ -6,6 +6,7 @@ SETUP
   python backtest.py              # test current settings
   python backtest.py --optimize   # try many settings, show the best
   python backtest.py --walkforward  # tune on 2021-23, test on 2024-now
+  python backtest.py --walkforward --watch=NVDA,META   # test a different list without editing config
 
 Uses daily bars. A dip buy fills at the trigger price if the day's low touched it.
 Exits check the day's high/low; if a day hits both target and stop, it assumes
@@ -28,7 +29,14 @@ def load_data(symbols, start, end):
                       progress=False, group_by="ticker")
     data = {}
     for s in symbols:
-        df = raw[s].dropna() if len(symbols) > 1 else raw.dropna()
+        try:
+            df = raw[s].dropna() if len(symbols) > 1 else raw.dropna()
+        except KeyError:
+            print(f"  skipped {s}: no data")
+            continue
+        if df.empty:
+            print(f"  skipped {s}: no data")
+            continue
         df = df[["Open", "High", "Low", "Close"]].copy()
         df["SMA"] = df["Close"].rolling(SMA_DAYS).mean().shift(1)  # yesterday's avg, no peeking
         data[s] = df
@@ -154,7 +162,7 @@ def optimize(data):
     return pd.DataFrame(rows).sort_values("ret", ascending=False)
 
 
-def walk_forward(data, split="2024-01-01"):
+def walk_forward(data, all_data, split="2024-01-01"):
     train = slice_data(data, None, pd.Timestamp(split) - pd.Timedelta(days=1))
     test = slice_data(data, split, None)
     best = optimize(train).iloc[0]
@@ -162,7 +170,7 @@ def walk_forward(data, split="2024-01-01"):
           f"stop {'none' if best.stop > 0.9 else f'{best.stop:.0%}'} -> {best.ret:+.1%}")
     eq, tr = run(test, best.dip, best.target, best.stop)
     st = stats(eq, tr)
-    s_ret, s_dd = spy_period(data, split, None)
+    s_ret, s_dd = spy_period(all_data, split, None)
     h_ret, h_dd = hold_basket(test)
     print(f"\nTEST ({split} to now) — settings never saw this data:")
     print(f"  Dip Bot:            {st['ret']:+.1%}  (worst drop {st['max_dd']:.1%}, {st['trades']} trades)")
@@ -189,15 +197,20 @@ def main():
     for a in sys.argv:
         if a.startswith("--start="):
             START = a.split("=", 1)[1]
-    syms = sorted(set(WATCHLIST))
+    watch = WATCHLIST
+    for a in sys.argv:
+        if a.startswith("--watch="):
+            watch = [s.strip().upper() for s in a.split("=", 1)[1].split(",") if s.strip()]
+    syms = sorted(set(watch))
     print(f"Loading {syms} from {START}...")
-    data = load_data(syms, START, END)
+    all_data = load_data(sorted(set(syms) | {BENCHMARK}), START, END)
+    data = {s: all_data[s] for s in syms if s in all_data and len(all_data[s])}
     b_ret, b_dd = benchmark_return(START, END)
 
     h_ret, h_dd = hold_basket(data)
 
     if "--walkforward" in sys.argv:
-        walk_forward(data)
+        walk_forward(data, all_data)
         return
 
     if "--optimize" in sys.argv:
