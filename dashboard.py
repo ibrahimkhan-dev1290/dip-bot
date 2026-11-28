@@ -122,7 +122,7 @@ with tab_bt:
             t = t.sort_values("exit_date", ascending=False)
             st.dataframe(
                 t[["symbol", "entry_date", "exit_date", "entry", "exit", "return", "pnl", "why"]],
-                hide_index=True, use_container_width=True, height=320,
+                hide_index=True, width="stretch", height=320,
                 column_config={
                     "symbol": "Stock", "entry_date": "Bought", "exit_date": "Sold",
                     "entry": st.column_config.NumberColumn("Buy $", format="$%.2f"),
@@ -171,7 +171,7 @@ with tab_live:
                     "Bought at": float(p.avg_entry_price), "Now": float(p.current_price),
                     "Value": float(p.market_value), "Profit": float(p.unrealized_pl),
                     "Return": float(p.unrealized_plpc) * 100,
-                } for p in pos]), hide_index=True, use_container_width=True,
+                } for p in pos]), hide_index=True, width="stretch",
                     column_config={
                         "Bought at": st.column_config.NumberColumn(format="$%.2f"),
                         "Now": st.column_config.NumberColumn(format="$%.2f"),
@@ -190,17 +190,18 @@ with tab_live:
                     "Stock": o.symbol, "Side": o.side.value.upper(), "Qty": o.qty,
                     "Fill $": float(o.filled_avg_price) if o.filled_avg_price else None,
                     "Status": o.status.value,
-                } for o in orders]), hide_index=True, use_container_width=True)
+                } for o in orders]), hide_index=True, width="stretch")
             else:
                 st.caption("No orders yet.")
         except Exception as e:
             st.error(f"Couldn't reach Alpaca: {e}")
 
-    if os.path.exists("dip_bot.log"):
-        st.subheader("Bot activity")
-        with open("dip_bot.log") as f:
-            lines = f.readlines()[-40:]
-        st.code("".join(reversed(lines)) or "No activity yet.", language=None)
+    for logfile, title in [("trend_bot.log", "Trend Bot activity"), ("dip_bot.log", "Dip Bot activity")]:
+        if os.path.exists(logfile):
+            st.subheader(title)
+            with open(logfile) as f:
+                lines = f.readlines()[-40:]
+            st.code("".join(reversed(lines)) or "No activity yet.", language=None)
 
     if st.button("🔄 Refresh"):
         st.rerun()
@@ -208,7 +209,19 @@ with tab_live:
 
 # ================= HOW IT WORKS =================
 with tab_how:
-    st.subheader("The rules")
+    trend_syms = getattr(config, "TREND_SYMBOLS", None)
+    if trend_syms:
+        st.subheader("Live strategy: Trend Bot")
+        t1, t2 = st.columns(2)
+        t1.markdown(f"### 📈 Uptrend → invested\nHold **{', '.join(trend_syms)}** while yesterday's close "
+                    f"is above its {getattr(config, 'TREND_SMA_DAYS', 200)}-day average.")
+        t2.markdown("### 📉 Downtrend → cash\nSell and wait in cash when it closes below the average. "
+                    "Checks once a day, a few minutes after the open.")
+        st.caption("Goal: stay invested in good markets, step aside in big crashes. Trades only a few times a year.")
+        st.divider()
+        st.subheader("Backtest Lab strategy: Dip Bot")
+    else:
+        st.subheader("The rules")
     h1, h2, h3 = st.columns(3)
     h1.markdown(f"### 📉 Dip\nBuy when a stock falls **{config.DIP_PCT:.0%}** below its "
                 f"{config.SMA_DAYS}-day average price.")

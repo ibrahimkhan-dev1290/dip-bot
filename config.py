@@ -18,3 +18,15 @@ STARTING_CASH = 5000
 BACKTEST_START = "2021-01-01"   # includes the 2022 bear market
 SLIPPAGE = 0.001             # 0.1% cost per fill
 BENCHMARK = "SPY"
+
+# Taxes (estimates for compare.py; not tax advice)
+# Short-term (held 1 year or less): your ordinary rate, federal + New Mexico.
+# Long-term (held over 1 year): 20% federal + 5.9% New Mexico (NM taxes gains as income).
+# If the 3.8% Net Investment Income Tax applies to you, add 0.038 to both.
+TAX_SHORT = 0.43
+TAX_LONG = 0.259
+
+# Trend Bot (trend_bot.py)
+TREND_SYMBOLS = ["QQQ"]      # hold while above the 200-day average, cash when below
+TREND_DOLLARS = 5000         # total money the trend bot may use
+TREND_SMA_DAYS = 200

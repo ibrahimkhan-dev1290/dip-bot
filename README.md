@@ -19,6 +19,25 @@ python backtest.py --optimize   # try 80 setting combos
 ```
 Results print on screen; trades save to `backtest_trades.csv`.
 
+## Trend Bot (current live strategy)
+```
+caffeinate -i python3 trend_bot.py   # runs daily
+python3 trend_bot.py --status        # show signal, no trades
+```
+Holds QQQ while above its 200-day average, cash when below. Settings: TREND_* in config.py.
+
+## Compare strategies (before and after tax)
+```
+python3 compare.py
+python3 compare.py --watch=QQQ
+```
+
+## Dashboard (good-looking web page)
+```
+streamlit run dashboard.py
+```
+Opens in your browser. Backtest Lab has sliders to try settings live; Live Account shows your Alpaca account once keys are set.
+
 ## 3. Paper trade
 1. Sign up at alpaca.markets → Paper Trading → generate API key + secret.
 2. Set keys:
